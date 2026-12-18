@@ -1,0 +1,12 @@
+import {build} from 'esbuild';
+import {cp,mkdir,rm,copyFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+await rm('dist',{recursive:true,force:true});
+await cp('static','dist',{recursive:true});
+await build({entryPoints:['src/panel.js','src/background.js','src/offscreen.js'],outdir:'dist',bundle:true,format:'iife',target:'chrome120',loader:{'.css':'text','.png':'dataurl'},legalComments:'eof'});
+await copyFile('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','dist/pdf.worker.mjs');
+for(const folder of ['cmaps','standard_fonts'])await cp('node_modules/pdfjs-dist/'+folder,'dist/'+folder,{recursive:true});
+await mkdir('dist/licenses',{recursive:true});
+for(const pkg of ['fflate','pdfjs-dist'])await copyFile('node_modules/'+pkg+'/LICENSE','dist/licenses/'+pkg+'.txt');
+await rm('Canvas-Search.zip',{force:true});
+execFileSync('zip',['-qr','../Canvas-Search.zip','.'],{cwd:'dist'});
